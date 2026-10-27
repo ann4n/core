@@ -57,6 +57,7 @@ import org.koin.dsl.module
 
 val repositoryModule =
     module {
+        includes(instrumentalModule) // fork only: Remove vocals (InstrumentalModule.kt)
         single<AccountRepository>(createdAtStart = true) {
             AccountRepositoryImpl(get(), get())
         }
