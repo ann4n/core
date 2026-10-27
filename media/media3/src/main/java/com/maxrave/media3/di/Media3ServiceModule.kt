@@ -48,6 +48,7 @@ import com.maxrave.common.Config.MAIN_PLAYER
 import com.maxrave.common.Config.PLAYER_CACHE
 import com.maxrave.common.Config.SERVICE_SCOPE
 import com.maxrave.common.MERGING_DATA_TYPE
+import com.maxrave.domain.data.player.InstrumentalRegistry
 import com.maxrave.domain.data.player.LiveStreamRegistry
 import com.maxrave.domain.extension.now
 import com.maxrave.domain.manager.DataStoreManager
@@ -93,6 +94,7 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.simpmusic.cast.initCast
 import org.simpmusic.cast.wrapWithCastPlayer
+import java.io.File
 import java.net.Proxy
 import kotlin.time.Duration.Companion.seconds
 
@@ -273,6 +275,20 @@ private fun provideResolvingDataSourceFactory(
         // A live broadcast reached a progressive source that was built before it was known to be
         // live; failing it is what gets the track rebuilt as HLS — see LiveStreamDetectedException.
         if (LiveStreamRegistry.isLive(videoId)) throw LiveStreamDetectedException(videoId)
+        // A song switched to its instrumental plays the cached file instead of any stream. Its
+        // length is left unset, which is what makes both caches pass it straight through to
+        // FileDataSource (FLAG_IGNORE_CACHE_FOR_UNSET_LENGTH_REQUESTS, in provideCacheDataSource):
+        // every other branch here subranges, so only this one reaches the caches unset. Without
+        // that, the file would be stored again in playerCache under the song's own key.
+        if (!mediaId.startsWith(MERGING_DATA_TYPE.VIDEO)) {
+            InstrumentalRegistry.pathFor(mediaId)?.let { path ->
+                return@Factory dataSpec
+                    .buildUpon()
+                    .setUri(File(path).toUri())
+                    .setLength(C.LENGTH_UNSET.toLong())
+                    .build()
+            }
+        }
         Logger.d("Stream", mediaId)
         Logger.d("Stream", mediaId.startsWith(MERGING_DATA_TYPE.VIDEO).toString())
         if (downloadCache.isFullyCached(mediaId, dataSpec.position)) {
@@ -542,9 +558,10 @@ private fun provideCacheDataSource(
             CacheDataSource
                 .Factory()
                 .setCache(playerCache)
-                .setUpstreamDataSourceFactory(provideHttpDataSourceFactory(context, proxy)),
+                .setUpstreamDataSourceFactory(provideHttpDataSourceFactory(context, proxy))
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_FOR_UNSET_LENGTH_REQUESTS),
         ).setCacheWriteDataSinkFactory(null)
-        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR or CacheDataSource.FLAG_IGNORE_CACHE_FOR_UNSET_LENGTH_REQUESTS)
 
 /** The network underneath every player source: OkHttp behind the user's proxy, with header logging. */
 @UnstableApi

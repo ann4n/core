@@ -9,6 +9,7 @@ import com.maxrave.domain.data.player.EightDEffect
 import com.maxrave.domain.data.player.EightDOrbit
 import com.maxrave.domain.data.player.GenericMediaItem
 import com.maxrave.domain.data.player.GenericPlaybackParameters
+import com.maxrave.domain.data.player.InstrumentalRegistry
 import com.maxrave.domain.data.player.LiveStreamRegistry
 import com.maxrave.domain.mediaservice.automix.TrackStructure
 import com.maxrave.domain.mediaservice.automix.TransitionPlan
@@ -3446,6 +3447,9 @@ class MpvPlayerAdapter(
             mediaItem.isVideo() &&
                 dataStoreManager.watchVideoInsteadOfPlayingAudio.first() == DataStoreManager.TRUE
         val videoId = mediaItem.mediaId
+
+        // A song switched to its instrumental plays the cached file, as audio only.
+        InstrumentalRegistry.pathFor(videoId)?.let { return PlayableSource(isVideo = false, url = it) }
 
         // Check downloads first
         val downloadFiles =

@@ -14,6 +14,7 @@ import com.maxrave.data.repository.CommonRepositoryImpl
 import com.maxrave.data.repository.DiscordRepositoryImpl
 import com.maxrave.data.repository.EqualizerRepositoryImpl
 import com.maxrave.data.repository.HomeRepositoryImpl
+import com.maxrave.data.repository.InstrumentalRepositoryImpl
 import com.maxrave.data.repository.ImportRepositoryImpl
 import com.maxrave.data.repository.LocalPlaylistRepositoryImpl
 import com.maxrave.data.repository.LyricsCanvasRepositoryImpl
@@ -40,6 +41,7 @@ import com.maxrave.domain.repository.DiscordRepository
 import com.maxrave.domain.repository.EqualizerRepository
 import com.maxrave.domain.repository.HomeRepository
 import com.maxrave.domain.repository.ImportRepository
+import com.maxrave.domain.repository.InstrumentalRepository
 import com.maxrave.domain.repository.LocalPlaylistRepository
 import com.maxrave.domain.repository.LyricsCanvasRepository
 import com.maxrave.domain.repository.PlaybackPositionRepository
@@ -53,6 +55,7 @@ import com.maxrave.domain.repository.TasteRepository
 import com.maxrave.domain.repository.UpdateRepository
 import com.maxrave.domain.repository.UsageStatisticsRepository
 import org.koin.core.qualifier.named
+import org.simpmusic.aiservice.VocalRemover
 import org.koin.dsl.module
 
 val repositoryModule =
@@ -97,6 +100,11 @@ val repositoryModule =
 
         single<HomeRepository>(createdAtStart = true) {
             HomeRepositoryImpl(get(), get(), get())
+        }
+
+        // Lazy: nothing needs it until someone asks for an instrumental.
+        single<InstrumentalRepository> {
+            InstrumentalRepositoryImpl(get(), get(), get(), VocalRemover(), "${fileDir()}/instrumental")
         }
 
         single<ImportRepository>(createdAtStart = true) {
